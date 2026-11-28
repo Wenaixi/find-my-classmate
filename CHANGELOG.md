@@ -6,6 +6,23 @@
 
 ## [Unreleased]
 
+## [v1.0.0-beta.5] - 2026-11-28
+
+### Added
+
+- **静态资源独立限流桶**：`/assets/` 与 `/fonts/` 下的构建产物不再与查询接口共用配额。一次首屏会并发拉取十几个哈希命名的 JS/CSS/字体，与查询共用一个 60 容量的桶时，实测表现为「刷新一页后紧接着的 `/api/search` 直接 429」。新桶容量取查询桶的 4 倍（下限 240），回补节奏相同，只防脚本无节制拉取，不干扰正常首屏。
+  - 分桶判定收在 `isStaticAssetPath`，用前缀判定而非后缀匹配——`/api/search?q=x.png` 这类路径的后缀会误伤；前缀与 `web.go` 设置 immutable 长缓存的两个前缀同源，不会出现「设了长缓存却走公共桶」的分叉。
+  - 新增 `static_ratelimit_test.go` 5 条断言：前缀判定、静态突发不吃查询预算、查询耗尽不影响静态、`nil` 静态桶退化单桶、静态桶 429 也带 `Retry-After`。变异验证确认破坏分桶后 3 条立即翻红。
+
+### Changed
+
+- `rateLimitWith` 增加 `staticLimiter` 参数；传 `nil` 时退化为单桶，即改造前语义，既有调用点与测试依赖这条路径。生产装配改走 `newHandlerChainWithRateLimiters`。
+
+### Docs
+
+- `docs/proxy-trust-boundary.md` 第 3 节整节重写：11-17 的「网络层只放 Cloudflare 回源」方案已于 11-28 取消（它让域名无法脱离 Cloudflare 直连），现行方案是 `proxy_protocol` + Cloudflare 来源网段鉴定，只对真在 CF 网段的来源采信 `CF-Connecting-IP`。文档同时补上「实测验收」「PROXY protocol 连带约束」「网段过期的影响有界」三节，避免后来人按旧文档重建一道已经不存在的门禁。
+- README「部署安全边界」补充静态桶条目，并把「部署层必须用可信来源白名单改写转发头」的表述改为与现行方案一致；同时显式写明**限流只能延缓、不能阻止枚举**，防止把限流加固误读为安全边界。
+
 ## [v1.0.0-beta.4] - 2026-11-21
 
 ### Fixed
