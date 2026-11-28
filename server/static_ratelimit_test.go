@@ -137,3 +137,21 @@ func TestStaticBucket429CarriesRetryAfter(t *testing.T) {
 		t.Error("静态桶 429 也应带 Retry-After")
 	}
 }
+
+// 默认参数的比例关系：容量与回补间隔必须同向放宽。
+// 只放大容量而保持 1s 回补，稳态仍是 1 次/秒，用户连点几次照样被拒——
+// 那次改造只解决了「首屏突发」，没解决「持续使用」。本用例锁住两者的乘积：
+// 稳态速率 = 1/interval 必须 >= 5 次/秒，容量必须 >= 300。
+func TestDefaultRateLimitIsGenerousEnough(t *testing.T) {
+	perSecond := float64(time.Second) / float64(rateInterval)
+	if perSecond < 5 {
+		t.Errorf("稳态速率 %.0f 次/秒过低（interval=%v），持续使用会被卡", perSecond, rateInterval)
+	}
+	if rateCapacity < 300 {
+		t.Errorf("突发容量 %d 过低，一次页面刷新加翻页就会触顶", rateCapacity)
+	}
+	// 静态桶按 4 倍跟随，实际装配见 newHandlerChain；这里锁住倍数下限
+	if staticRateLimitCapacity < 4*300 {
+		t.Errorf("静态桶下限 %d 低于查询桶 4 倍（%d）", staticRateLimitCapacity, 4*300)
+	}
+}

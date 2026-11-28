@@ -18,9 +18,19 @@ const (
 	maxLimit     = 50
 	// maxQueryRunes 查询串 rune 上限（前端 MAX_QUERY_LENGTH 同步，App.tsx maxLength 同值）。
 	maxQueryRunes = 80
-	// rateCapacity / rateInterval 限流令牌桶：突发 capacity / 每秒回补 1 个。
-	rateCapacity = 60
-	rateInterval = time.Second
+	// rateCapacity / rateInterval 限流令牌桶的默认参数。
+	//
+	// 2026-11-28 从 60/1s 放宽到 600/100ms（突发 10 倍、稳态 10 倍）。
+	// 理由：原值在真实使用中过紧——一次搜索加翻页、加上浏览器并发预取，
+	// 正常用户几分钟内就能摸到上限；而本服务的限流目标是「延缓脚本枚举」，
+	// 不是「限制正常查询」。放宽后单个用户约 10 次/秒持续可用，
+	// 仍远低于脚本全量枚举所需的速度（数百次请求拉完 7088 人）。
+	//
+	// 这两个值都是**默认值**，部署可用 FMC_RATE_LIMIT_CAPACITY /
+	// FMC_RATE_LIMIT_INTERVAL_MS 覆盖，无需重新构建镜像。
+	// 若要收紧回去，把环境变量设成 60 与 1000 即可恢复旧行为。
+	rateCapacity = 600
+	rateInterval = 100 * time.Millisecond
 	// assetCacheMaxAge 静态资源长缓存头（构建产物哈希命名，immutable）。
 	assetCacheMaxAge = "public, max-age=31536000, immutable"
 )

@@ -8,6 +8,11 @@ import (
 // rateLimitFromEnv 从环境变量读取限流参数。本用例锁四条路径：
 // 未设置 → 默认值；合法值 → 生效；非正数或解析失败 → 回退默认；只设一个 → 另一个保持默认。
 // t.Setenv 在用例结束后自动还原环境变量，不污染其他用例。
+//
+// 默认值断言引用 rateCapacity / rateInterval 常量而非复述字面量：此前这里写死
+// 60 / 1s，改默认值时必须同步改测试，形成「实现与测试各写一份同值、改了不会相
+// 互提醒」的一对。引用常量后，本用例锁住的仍是「回退到默认值」这条语义，
+// 而默认值本身只有一个事实源。
 func TestRateLimitFromEnv(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -16,16 +21,17 @@ func TestRateLimitFromEnv(t *testing.T) {
 		wantCap    float64
 		wantInt    time.Duration
 	}{
-		{"默认值", "", "", 60, time.Second},
+		{"默认值", "", "", float64(rateCapacity), rateInterval},
 		{"合法值放大", "600", "100", 600, 100 * time.Millisecond},
-		{"容量非数字回退", "abc", "100", 60, 100 * time.Millisecond},
-		{"容量为0回退", "0", "100", 60, 100 * time.Millisecond},
-		{"容量为负回退", "-10", "100", 60, 100 * time.Millisecond},
-		{"间隔非数字回退", "600", "xyz", 600, time.Second},
-		{"间隔为0回退", "600", "0", 600, time.Second},
-		{"间隔为负回退", "600", "-1", 600, time.Second},
-		{"只设容量", "300", "", 300, time.Second},
-		{"只设间隔", "", "250", 60, 250 * time.Millisecond},
+		{"合法值收紧回旧默认", "60", "1000", 60, time.Second},
+		{"容量非数字回退", "abc", "100", float64(rateCapacity), 100 * time.Millisecond},
+		{"容量为0回退", "0", "100", float64(rateCapacity), 100 * time.Millisecond},
+		{"容量为负回退", "-10", "100", float64(rateCapacity), 100 * time.Millisecond},
+		{"间隔非数字回退", "600", "xyz", 600, rateInterval},
+		{"间隔为0回退", "600", "0", 600, rateInterval},
+		{"间隔为负回退", "600", "-1", 600, rateInterval},
+		{"只设容量", "300", "", 300, rateInterval},
+		{"只设间隔", "", "250", float64(rateCapacity), 250 * time.Millisecond},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

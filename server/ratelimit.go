@@ -102,10 +102,15 @@ func (l *rateLimiter) hasBucket(key string) bool {
 }
 
 // staticRateLimitCapacity 静态资源桶的容量下限。静态产物是哈希命名的构建文件，
-// 首次加载一次页面就可能并发拉取十几个（JS/CSS/字体/图标），与 API 共用 60 的
-// 桶会把这些请求算进查询预算——实测表现为「刷新一次页面后查询就被 429」。
-// 静态桶容量取 API 桶的 4 倍（下限 240），只防脚本无节制拉取，不干扰正常首屏。
-const staticRateLimitCapacity = 240
+// 首次加载一次页面就可能并发拉取十几个（JS/CSS/字体/图标），与 API 共用桶会把这些
+// 请求算进查询预算——实测表现为「刷新一次页面后查询就触顶」。
+// 静态桶容量取 API 桶的 4 倍（下限即 4×rateCapacity），只防脚本无节制拉取，
+// 不干扰正常首屏。
+//
+// 下限必须随 rateCapacity 同步放宽：此前下限写死 240 而查询桶默认 600，
+// 4 倍应为 2400，写死的下限反而成了实际上限（TestDefaultRateLimitIsGenerousEnough
+// 抓到这条）。
+const staticRateLimitCapacity = 4 * rateCapacity
 
 // isStaticAssetPath 判定路径是否属于构建产物。与 web.go 里设置 immutable
 // 长缓存的两个前缀同源：只有 /assets/ 与 /fonts/ 下是哈希命名的构建文件，
