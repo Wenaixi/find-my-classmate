@@ -4,6 +4,7 @@ import (
 	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -100,6 +101,22 @@ func (l *rateLimiter) hasBucket(key string) bool {
 	return ok
 }
 
+// staticRateLimitCapacity 静态资源桶的容量下限。静态产物是哈希命名的构建文件，
+// 首次加载一次页面就可能并发拉取十几个（JS/CSS/字体/图标），与 API 共用 60 的
+// 桶会把这些请求算进查询预算——实测表现为「刷新一次页面后查询就被 429」。
+// 静态桶容量取 API 桶的 4 倍（下限 240），只防脚本无节制拉取，不干扰正常首屏。
+const staticRateLimitCapacity = 240
+
+// isStaticAssetPath 判定路径是否属于构建产物。与 web.go 里设置 immutable
+// 长缓存的两个前缀同源：只有 /assets/ 与 /fonts/ 下是哈希命名的构建文件，
+// 其余路径（首页、任意回退路径、API）都不是。
+//
+// 刻意不用「后缀匹配」：/api/search?q=xx.png 的路径本身不含后缀，
+// 而 /assets/ 下的文件名后缀是构建产物的事实，前缀判定比后缀判定更难误伤。
+func isStaticAssetPath(path string) bool {
+	return strings.HasPrefix(path, "/assets/") || strings.HasPrefix(path, "/fonts/")
+}
+
 // rateLimitWith 组装限流中间件：每 IP 每秒 capacity 个请求的突发窗口
 // （capacity 即令牌容量）。429 响应为 JSON（与全站错误格式一致），
 // Retry-After 输出整数秒（RFC 9110）。
@@ -108,9 +125,16 @@ func (l *rateLimiter) hasBucket(key string) bool {
 // 构造的限流器，测试传可推进时钟的限流器，其余 HTTP 行为完全一致。
 // 此前存在一个零调用点的 rateLimit 薄包装（只做 newRateLimiter + 转发），
 // 它让读者误以为生产装配走该入口，实际生产与测试都直接调用本函数。
-func rateLimitWith(limiter *rateLimiter, next http.Handler) http.Handler {
+//
+// staticLimiter 为静态资源桶，可为 nil（此时静态资源与 API 共用一个桶，
+// 即改造前的行为）。生产装配总是传独立桶，见 newHandlerChainWith。
+func rateLimitWith(limiter, staticLimiter *rateLimiter, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		allowed, wait := limiter.allow(clientIPFromRequest(r))
+		chosen := limiter
+		if staticLimiter != nil && isStaticAssetPath(r.URL.Path) {
+			chosen = staticLimiter
+		}
+		allowed, wait := chosen.allow(clientIPFromRequest(r))
 		if !allowed {
 			writeRateLimited(w, wait)
 			return

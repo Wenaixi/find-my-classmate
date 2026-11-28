@@ -17,7 +17,7 @@ func TestRateLimitSeparatesRealIPsViaProxyHeaders(t *testing.T) {
 
 	clock := &fakeClock{current: time.Unix(0, 0)}
 	limiter := newRateLimiter(2, time.Second, clock.Now)
-	handler := rateLimitWith(limiter, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := rateLimitWith(limiter, nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 
@@ -54,7 +54,7 @@ func TestRateLimitSharedBucketWhenHeadersNotTrusted(t *testing.T) {
 
 	clock := &fakeClock{current: time.Unix(0, 0)}
 	limiter := newRateLimiter(2, time.Second, clock.Now)
-	handler := rateLimitWith(limiter, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := rateLimitWith(limiter, nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 

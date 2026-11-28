@@ -14,7 +14,7 @@ import (
 // 测试只替换限流器的时钟，不复制任何 HTTP implementation。
 func newTestLimiter(clock *fakeClock, capacity float64, interval time.Duration) http.Handler {
 	limiter := newRateLimiter(capacity, interval, clock.Now)
-	return rateLimitWith(limiter, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return rateLimitWith(limiter, nil, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNoContent)
 	}))
 }

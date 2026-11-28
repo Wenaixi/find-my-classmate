@@ -70,15 +70,31 @@ func main() {
 // 无需手工重放。
 func newHandlerChain(mux http.Handler) http.Handler {
 	capacity, interval := rateLimitFromEnv()
-	return newHandlerChainWith(mux, newRateLimiter(capacity, interval, time.Now))
+	limiter := newRateLimiter(capacity, interval, time.Now)
+	// 静态资源桶容量取 API 桶的 4 倍（下限 staticRateLimitCapacity），
+	// 回补节奏与 API 桶一致：防脚本无节制拉取，但不让一次首屏加载吃掉查询预算。
+	staticCapacity := capacity * 4
+	if staticCapacity < staticRateLimitCapacity {
+		staticCapacity = staticRateLimitCapacity
+	}
+	staticLimiter := newRateLimiter(staticCapacity, interval, time.Now)
+	return newHandlerChainWithRateLimiters(mux, limiter, staticLimiter)
 }
 
 // newHandlerChainWith 是链装配的唯一实现：只替换限流器本身，链的顺序与
 // 其余中间件行为全部走 production 代码路径，调用方（含测试）无需复制嵌套。
 // 委托关系取代此前测试侧重写一遍嵌套的做法——链顺序改错时测试会跟着错，
 // 平行实现会让四个组合政策测试在测另一条链却依然全绿。
+//
+// 单限流器形态保留给既有测试：静态资源与 API 共用一个桶，即改造前行为。
 func newHandlerChainWith(mux http.Handler, limiter *rateLimiter) http.Handler {
-	return securityHeaders(rateLimitWith(limiter, accessLog(mux)))
+	return newHandlerChainWithRateLimiters(mux, limiter, nil)
+}
+
+// newHandlerChainWithRateLimiters 是带静态桶的完整装配点。
+// staticLimiter 为 nil 时退化为单桶（改造前语义）。
+func newHandlerChainWithRateLimiters(mux http.Handler, limiter, staticLimiter *rateLimiter) http.Handler {
+	return securityHeaders(rateLimitWith(limiter, staticLimiter, accessLog(mux)))
 }
 
 // 服务器超时常量。刻意不进 config.go：那个文件的边界是「能与前端对拍的
