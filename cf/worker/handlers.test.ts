@@ -136,7 +136,7 @@ describe("searchHandler 方法限定", () => {
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
     expect(kv.singleReads).toEqual([]);
     expect(kv.batchReads).toEqual([]);
   });
@@ -166,7 +166,7 @@ describe("searchHandler 参数校验", () => {
 
       expect(res.status).toBe(400);
       expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-      expect(await res.json()).toEqual({ error: code });
+      expect((await res.json()) as any).toEqual({ error: code });
     });
   }
 
@@ -188,7 +188,7 @@ describe("searchHandler 参数校验", () => {
     });
 
     expect(res.status).toBe(200);
-    expect((await res.json()).limit).toBe(PAGE_SIZE);
+    expect(((await res.json()) as any).limit).toBe(PAGE_SIZE);
   });
 
   // 查询串上限按 rune 计而不是 UTF-16 长度：80 个 emoji 的 .length 是 160，
@@ -203,7 +203,7 @@ describe("searchHandler 参数校验", () => {
       store: new RosterStore(fullKV()),
     });
     expect(overRes.status).toBe(400);
-    expect(await overRes.json()).toEqual({ error: "invalid_query" });
+    expect((await overRes.json()) as any).toEqual({ error: "invalid_query" });
   });
 
   // school 与 q 共用同一上限，超限同样映射 invalid_query（Go 端逐字如此）。
@@ -213,7 +213,7 @@ describe("searchHandler 参数校验", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "invalid_query" });
+    expect((await res.json()) as any).toEqual({ error: "invalid_query" });
   });
 });
 
@@ -227,7 +227,7 @@ describe("searchHandler 数据不可用", () => {
 
     expect(res.status).toBe(500);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 
   it("名单原文损坏同样返回 500 data_unavailable", async () => {
@@ -240,7 +240,7 @@ describe("searchHandler 数据不可用", () => {
     });
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 });
 
@@ -253,7 +253,7 @@ describe("searchHandler 成功响应", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = await res.json();
+    const body = (await res.json()) as any;
 
     expect(sortedKeys(body)).toEqual(RESPONSE_KEYS);
     expect(body.limit).toBe(PAGE_SIZE);
@@ -269,7 +269,7 @@ describe("searchHandler 成功响应", () => {
       store: new RosterStore(fullKV()),
     });
 
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.total).toBe(2);
     expect(body.items.length).toBe(1);
     expect(body.limit).toBe(1);
@@ -284,7 +284,7 @@ describe("searchHandler 成功响应", () => {
       store: new RosterStore(fullKV()),
     });
 
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.items.length).toBe(2);
     for (const raw of body.items) {
       expect(sortedKeys(raw)).toEqual(ITEM_KEYS);
@@ -304,7 +304,7 @@ describe("searchHandler 成功响应", () => {
       store: new RosterStore(fullKV()),
     });
 
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(res.status).toBe(200);
     expect(body.total).toBe(1);
     expect(body.items[0]).toEqual({ name: "李强", school: "福清二中", grade: "高三", class: "3班" });
@@ -315,7 +315,7 @@ describe("searchHandler 成功响应", () => {
   it("无 q 时返回空 items 与 total 0", async () => {
     const res = await searchHandler(getRequest("/api/search"), { store: new RosterStore(fullKV()) });
 
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(res.status).toBe(200);
     expect(body.items).toEqual([]);
     expect(body.total).toBe(0);
@@ -346,7 +346,7 @@ describe("schoolsHandler", () => {
 
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
   });
 
   it("成功返回单键 schools，按加载序排列", async () => {
@@ -354,7 +354,7 @@ describe("schoolsHandler", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(sortedKeys(body)).toEqual(["schools"]);
     expect(body.schools).toEqual(["福清一中", "福清二中"]);
   });
@@ -365,7 +365,7 @@ describe("schoolsHandler", () => {
     });
 
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 });
 
@@ -387,7 +387,7 @@ describe("healthHandler", () => {
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
     expect(kv.singleReads).toEqual([]);
     expect(kv.batchReads).toEqual([]);
   });
@@ -398,7 +398,7 @@ describe("healthHandler", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(sortedKeys(body)).toEqual(["status", "version"]);
     expect(body).toEqual({ status: "ok", version: "v-test" });
   });
@@ -408,7 +408,7 @@ describe("healthHandler", () => {
     const res = await healthHandler(getRequest("/api/health"), { store: new RosterStore(new FakeRosterKV()), version: "v-test" });
 
     expect(res.status).toBe(503);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(sortedKeys(body)).toEqual(["reason", "status", "version"]);
     expect(body).toEqual({ status: "degraded", reason: "data", version: "v-test" });
   });
@@ -424,7 +424,7 @@ describe("healthHandler", () => {
     const res = await healthHandler(getRequest("/api/health"), { store: new RosterStore(kv), version: "v-test" });
 
     expect(res.status).toBe(503);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body).toEqual({ status: "degraded", reason: "partial", version: "v-test" });
   });
 
@@ -436,7 +436,7 @@ describe("healthHandler", () => {
     const res = await healthHandler(getRequest("/api/health"), { store: new RosterStore(kv), version: "v-test" });
 
     expect(res.status).toBe(503);
-    expect((await res.json()).reason).toBe("data");
+    expect(((await res.json()) as any).reason).toBe("data");
   });
 
   // 第二次 index 读取失败（listSchools 抛错）：按 loadAll 失败处理，仍是 503 data。
@@ -447,7 +447,7 @@ describe("healthHandler", () => {
     const res = await healthHandler(getRequest("/api/health"), { store: new RosterStore(kv), version: "v-test" });
 
     expect(res.status).toBe(503);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body).toEqual({ status: "degraded", reason: "data", version: "v-test" });
   });
 
@@ -461,7 +461,7 @@ describe("healthHandler", () => {
     const res = await healthHandler(getRequest("/api/health"), { store: new RosterStore(kv), version: "v-test" });
 
     expect(res.status).toBe(503);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body).toEqual({ status: "degraded", reason: "data", version: "v-test" });
   });
 });
@@ -473,6 +473,6 @@ describe("notFoundHandler", () => {
 
     expect(res.status).toBe(404);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "not_found" });
+    expect((await res.json()) as any).toEqual({ error: "not_found" });
   });
 });

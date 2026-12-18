@@ -37,9 +37,6 @@ var gradeAliases = []struct {
 type Student struct {
 	Name      string `json:"name"`
 	NameKey   string `json:"-"`
-	// Initials 是姓名的拼音首字母（大写，如 陈楚莹 -> CCY），供缩写查询使用。
-	// 与 NameKey 一样是派生字段，绝不序列化（隐私红线）。
-	Initials  string `json:"-"`
 	School    string `json:"school"`
 	Grade     Grade  `json:"grade"`
 	ClassName string `json:"class"`
@@ -49,6 +46,10 @@ type Student struct {
 	ClassNo   int `json:"-"`
 	GradeIdx  int `json:"-"`
 	SchoolIdx int `json:"-"`
+
+	// Initials 是姓名的拼音首字母（大写，如 陈楚莹 -> CCY），供缩写查询使用。
+	// 与 NameKey 一样是派生字段，绝不序列化（隐私红线）。
+	Initials string `json:"-"`
 }
 
 // newStudent 构造 Student 并填充派生字段。

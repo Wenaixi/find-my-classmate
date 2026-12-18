@@ -63,7 +63,7 @@ describe("writeError 错误响应", () => {
     const res = writeError(ERR_CODES.invalidLimit);
     expect(res.status).toBe(400);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "invalid_limit" });
+    expect((await res.json()) as any).toEqual({ error: "invalid_limit" });
   });
 
   // 405 必须声明 Allow: GET（Go 端 api.go / schools.go 在写错误体前 Set）。
@@ -71,7 +71,7 @@ describe("writeError 错误响应", () => {
     const res = writeError(ERR_CODES.methodNotAllowed, { Allow: "GET" });
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
   });
 
   // 429 必须带整数秒 Retry-After（Go 端 ratelimit.go 的约定）。
@@ -79,7 +79,7 @@ describe("writeError 错误响应", () => {
     const res = writeError(ERR_CODES.rateLimited, { "Retry-After": "1" });
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("1");
-    expect(await res.json()).toEqual({ error: "rate_limited" });
+    expect((await res.json()) as any).toEqual({ error: "rate_limited" });
   });
 
   // 对应 Go 端 TestWriteErrorUnknownCodeFallsBackTo500：未登记的码回落 500。
@@ -89,7 +89,7 @@ describe("writeError 错误响应", () => {
   it("未知码回落 500 且 code 原样保留", async () => {
     const res = writeError("unknown_code");
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "unknown_code" });
+    expect((await res.json()) as any).toEqual({ error: "unknown_code" });
   });
 
   // 未知 /api/* 的 404 端到端行为：从码到状态走完一次完整查表。
@@ -99,7 +99,7 @@ describe("writeError 错误响应", () => {
     const res = writeError(ERR_CODES.notFound);
     expect(res.status).toBe(404);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "not_found" });
+    expect((await res.json()) as any).toEqual({ error: "not_found" });
   });
 
   // data_unavailable 经写出函数必须落 500：它与未知码回落值相同，
@@ -125,7 +125,7 @@ describe("writeJSON 响应写出", () => {
     const res = writeJSON(200, { ok: true, grades: ["高一"] });
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ ok: true, grades: ["高一"] });
+    expect((await res.json()) as any).toEqual({ ok: true, grades: ["高一"] });
   });
 
   it("调用点传入的 Content-Type 被强制覆盖为 JSON", () => {
@@ -199,14 +199,14 @@ describe("ApiException 异常承载", () => {
     const res = err.toResponse();
     expect(res.status).toBe(400);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "invalid_offset" });
+    expect((await res.json()) as any).toEqual({ error: "invalid_offset" });
   });
 
   it("toResponse 保留抛出点给出的头（429 的 Retry-After）", async () => {
     const res = new ApiException(429, ERR_CODES.rateLimited, { "Retry-After": "1" }).toResponse();
     expect(res.status).toBe(429);
     expect(res.headers.get("Retry-After")).toBe("1");
-    expect(await res.json()).toEqual({ error: "rate_limited" });
+    expect((await res.json()) as any).toEqual({ error: "rate_limited" });
   });
 
   // 抛出点给的 status 优先：即便码在表里映射到别的状态（这里 data_unavailable
@@ -227,7 +227,7 @@ describe("ApiException 异常承载", () => {
       const res = (caught as ApiException).toResponse();
       expect(res.status).toBe(405);
       expect(res.headers.get("Allow")).toBe("GET");
-      expect(await res.json()).toEqual({ error: "method_not_allowed" });
+      expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
     }
   });
 });

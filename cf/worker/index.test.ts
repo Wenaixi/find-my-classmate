@@ -236,7 +236,7 @@ describe("health 装配", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = (await response.json()) as { status: string; version: string };
+    const body = ((await response.json()) as any) as { status: string; version: string };
     // version 必须来自 env.VERSION（wrangler.jsonc 的 vars），不是硬编码字符串：
     // 装配层若漏传 version，这里会拿到 undefined 而不是一份部署标识。
     expect(body.status).toBe("ok");
@@ -248,7 +248,7 @@ describe("health 装配", () => {
     const response = await SELF.fetch(request("/api/health"));
 
     expect(response.status).toBe(503);
-    const body = (await response.json()) as { status: string; reason: string; version: string };
+    const body = ((await response.json()) as any) as { status: string; reason: string; version: string };
     expect(body).toEqual({ status: "degraded", reason: "data", version: env.VERSION });
     expectSecurityHeaders(response, "health 503 data");
   });
@@ -263,7 +263,7 @@ describe("health 装配", () => {
     const response = await SELF.fetch(request("/api/health"));
 
     expect(response.status).toBe(503);
-    const body = (await response.json()) as { status: string; reason: string; version: string };
+    const body = ((await response.json()) as any) as { status: string; reason: string; version: string };
     expect(body).toEqual({ status: "degraded", reason: "partial", version: env.VERSION });
     expectSecurityHeaders(response, "health 503 partial");
   });
@@ -275,7 +275,7 @@ describe("health 装配", () => {
     expect(response.status).toBe(405);
     // Allow 是 405 的必需头：客户端据此知道该用哪个方法重试。
     expect(response.headers.get("Allow")).toBe("GET");
-    expect(await response.json()).toEqual({ error: "method_not_allowed" });
+    expect((await response.json()) as any).toEqual({ error: "method_not_allowed" });
     expectSecurityHeaders(response, "health 405");
   });
 });
@@ -287,7 +287,7 @@ describe("search 装配", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = (await response.json()) as Record<string, unknown>;
+    const body = ((await response.json()) as any) as Record<string, unknown>;
 
     // 响应键集合逐字相等：多一个键就是 wire 契约变更，前端按固定键解码。
     expect(Object.keys(body).sort()).toEqual(["hasMore", "items", "limit", "offset", "total"]);
@@ -312,7 +312,7 @@ describe("search 装配", () => {
     const response = await SELF.fetch(request("/api/search?q=%E5%BC%A0&limit=999"));
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "invalid_limit" });
+    expect((await response.json()) as any).toEqual({ error: "invalid_limit" });
   });
 });
 
@@ -322,7 +322,7 @@ describe("未知 /api/* 与静态回退", () => {
 
     expect(response.status).toBe(404);
     expect(response.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await response.json()).toEqual({ error: "not_found" });
+    expect((await response.json()) as any).toEqual({ error: "not_found" });
     expectSecurityHeaders(response, "api 404");
   });
 
@@ -559,7 +559,7 @@ describe("限流", () => {
     const denied = await fillWindow(ip, limit);
     expect(denied.status).toBe(429);
     expect(denied.headers.get("Retry-After")).toBe("60");
-    expect(await denied.json()).toEqual({ error: "rate_limited" });
+    expect((await denied.json()) as any).toEqual({ error: "rate_limited" });
     // 429 同样必须携带全站安全头：安全头居最外正是为此，若装配层把
     // setSecurityHeaders 放在限流内侧，这条会翻红。
     expectSecurityHeaders(denied, "429");
@@ -612,7 +612,7 @@ describe("限流注入（假 limiter）", () => {
     expect(third.status).toBe(429);
     expect(third.headers.get("Retry-After")).toBe("60");
     expect(third.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await third.json()).toEqual({ error: "rate_limited" });
+    expect((await third.json()) as any).toEqual({ error: "rate_limited" });
     expectSecurityHeaders(third, "假 limiter 429");
 
     // 限流键必须是客户端 IP：三次调用传的是同一个 IP，因此三次的键都该是它。
@@ -630,7 +630,7 @@ describe("限流注入（假 limiter）", () => {
     const response = await worker.fetch(request("/api/health"), testEnv, {} as ExecutionContext);
 
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({ error: "rate_limited" });
+    expect((await response.json()) as any).toEqual({ error: "rate_limited" });
   });
 
   // 管理端不消耗公共限流名额：allowCount 为 0（公共限流一放行都不给）时，
@@ -642,7 +642,7 @@ describe("限流注入（假 limiter）", () => {
     const response = await worker.fetch(request("/api/admin/roster"), testEnv, {} as ExecutionContext);
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "unauthorized" });
+    expect((await response.json()) as any).toEqual({ error: "unauthorized" });
     // 连 limiter.limit() 都没被调用过：管理端请求根本没进限流层。
     expect(keys).toEqual([]);
   });
@@ -656,7 +656,7 @@ describe("限流注入（假 limiter）", () => {
     const response = await worker.fetch(request("/"), testEnv, {} as ExecutionContext);
 
     expect(response.status).toBe(429);
-    expect(await response.json()).toEqual({ error: "rate_limited" });
+    expect((await response.json()) as any).toEqual({ error: "rate_limited" });
   });
 });
 
@@ -688,7 +688,7 @@ describe("checkRateLimit 形态", () => {
     const response = await worker.fetch(request("/api/health"), testEnv, {} as ExecutionContext);
 
     expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "internal_error" });
+    expect((await response.json()) as any).toEqual({ error: "internal_error" });
     // 平台异常文本绝不能出现在响应体里：它常带上游地址与内部标识。
     expect(response.headers.get("Content-Type")).toBe(jsonContentType);
   });
@@ -700,7 +700,7 @@ describe("admin 全链路", () => {
 
     expect(response.status).toBe(401);
     expect(response.headers.get("WWW-Authenticate")).toBe("Bearer");
-    expect(await response.json()).toEqual({ error: "unauthorized" });
+    expect((await response.json()) as any).toEqual({ error: "unauthorized" });
     // 401 也要有安全头：管理端响应不因为「未认证」就成了头部契约的例外。
     expectSecurityHeaders(response, "admin 401");
   });
@@ -711,7 +711,7 @@ describe("admin 全链路", () => {
     );
 
     expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: "unauthorized" });
+    expect((await response.json()) as any).toEqual({ error: "unauthorized" });
     expectSecurityHeaders(response, "admin 401 wrong token");
   });
 
@@ -727,7 +727,7 @@ describe("admin 全链路", () => {
 
     expect(put.status).toBe(201);
     expect(put.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await put.json()).toEqual({ school: "福清三中", students: 1 });
+    expect((await put.json()) as any).toEqual({ school: "福清三中", students: 1 });
     expectSecurityHeaders(put, "admin 201");
 
     // 全链路的第二半：写入的数据必须真的能被公共端点读到。只断言 201 只能
@@ -737,11 +737,11 @@ describe("admin 全链路", () => {
       request("/api/admin/roster", { headers: { Authorization: "Bearer test-admin-token" } }),
     );
     expect(list.status).toBe(200);
-    expect(await list.json()).toEqual({ schools: ["福清三中"] });
+    expect((await list.json()) as any).toEqual({ schools: ["福清三中"] });
 
     const search = await SELF.fetch(request("/api/search?q=%E7%8E%8B"));
     expect(search.status).toBe(200);
-    const body = (await search.json()) as { items: Array<Record<string, unknown>>; total: number };
+    const body = ((await search.json()) as any) as { items: Array<Record<string, unknown>>; total: number };
     expect(body.total).toBe(1);
     expect(body.items[0]).toEqual({ name: "王芳", school: "福清三中", grade: "高二", class: "1班" });
   });
@@ -764,7 +764,7 @@ describe("admin 全链路", () => {
       }),
     );
     expect(del.status).toBe(200);
-    expect(await del.json()).toEqual({ deleted: true });
+    expect((await del.json()) as any).toEqual({ deleted: true });
 
     // 第二次删除：该校已不在 index 里，答 404 而不是 200 幂等成功——
     // 拼错校名的 DELETE 若答 200，管理员会以为删掉了一所实际还在的学校。

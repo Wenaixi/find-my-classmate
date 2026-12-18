@@ -287,7 +287,7 @@ describe("adminHandlers PUT", () => {
 
     expect(res.status).toBe(201);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ school: "福清二中", students: 2 });
+    expect((await res.json()) as any).toEqual({ school: "福清二中", students: 2 });
 
     expect(kv.entries.get(rosterKey("福清二中"))).toBe(payload);
     expect(kv.entries.get(rosterIndexKey)).toBe(JSON.stringify(["福清二中"]));
@@ -305,7 +305,7 @@ describe("adminHandlers PUT", () => {
     );
 
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ school: "福清一中", students: 1 });
+    expect((await res.json()) as any).toEqual({ school: "福清一中", students: 1 });
     expect(kv.entries.get(rosterKey("福清一中"))).toBe(payload);
     // 已存在，index 不变。
     expect(kv.entries.get(rosterIndexKey)).toBe(JSON.stringify(["福清一中"]));
@@ -322,7 +322,7 @@ describe("adminHandlers PUT", () => {
     );
 
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ school: "福清一中", students: 1 });
+    expect((await res.json()) as any).toEqual({ school: "福清一中", students: 1 });
     expect(kv.entries.get(rosterKey("福清一中"))).not.toBeNull();
   });
 
@@ -345,7 +345,7 @@ describe("adminHandlers PUT", () => {
 
     expect(res.status).toBe(400);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("班级格式异常");
     // 文案里带校名与年级，与加载侧 parseRosterDocument 的形态一致。
@@ -363,7 +363,7 @@ describe("adminHandlers PUT", () => {
     );
 
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("解析 福清一中 失败");
   });
@@ -384,7 +384,7 @@ describe("adminHandlers PUT", () => {
 
     expect(res.status).toBe(500);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
 
     // 语义错标的直接判据：平台抛出的错误文本不得出现在响应正文里。
     // 重新发一次请求取文本（Response body 已被上面的 json() 消费）。
@@ -408,7 +408,7 @@ describe("adminHandlers PUT", () => {
     );
 
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("保留字 index");
   });
@@ -425,14 +425,14 @@ describe("adminHandlers PUT", () => {
     );
     expect(collection.status).toBe(405);
     expect(collection.headers.get("Allow")).toBe("GET");
-    expect(await collection.json()).toEqual({ error: "method_not_allowed" });
+    expect((await collection.json()) as any).toEqual({ error: "method_not_allowed" });
 
     const emptySegment = await adminHandlers(
       adminRequest("/api/admin/roster/", { method: "PUT", token: TOKEN, body: "{}" }),
       adminCtx(kv),
     );
     expect(emptySegment.status).toBe(404);
-    expect(await emptySegment.json()).toEqual({ error: "not_found" });
+    expect((await emptySegment.json()) as any).toEqual({ error: "not_found" });
   });
 
   // 畸形百分号转义（decodeURIComponent 会抛 URIError）不得变成 500。
@@ -441,7 +441,7 @@ describe("adminHandlers PUT", () => {
     const res = await adminHandlers(adminRequest("/api/admin/roster/%E0%A4", { method: "PUT", token: TOKEN, body: "{}" }), adminCtx(kv));
 
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "not_found" });
+    expect((await res.json()) as any).toEqual({ error: "not_found" });
   });
 
   // 路径段里的控制字符（如 %00 解出 \u0000）必须拒绝：NUL 正是 shared/roster.ts
@@ -455,7 +455,7 @@ describe("adminHandlers PUT", () => {
     );
 
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("invalid_roster");
+    expect(((await res.json()) as any).error).toBe("invalid_roster");
     expect(kv.entries.size).toBe(0);
   });
 });
@@ -484,7 +484,7 @@ describe("保留校名 index 不可作为目标（C-1）", () => {
     );
 
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("保留");
     // 数据销毁的判据：index 仍是原来的学校名数组，且没有多出任何键。
@@ -501,7 +501,7 @@ describe("保留校名 index 不可作为目标（C-1）", () => {
     );
 
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe("invalid_roster");
+    expect(((await res.json()) as any).error).toBe("invalid_roster");
     // 关键断言：index 键必须还在，否则其余学校原文全成孤儿。
     expect(kv.entries.get(rosterIndexKey)).toBe(JSON.stringify(["福清一中"]));
     expect(kv.entries.get(rosterKey("福清一中"))).not.toBeUndefined();
@@ -550,7 +550,7 @@ describe("adminHandlers DELETE 的错误处置（I-2）", () => {
 
     expect(res.status).toBe(500);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 
   // 抛错源换成「KV 自身故障」（读 index 直接抛），而不是「校名超长」：
@@ -568,7 +568,7 @@ describe("adminHandlers DELETE 的错误处置（I-2）", () => {
 
     expect(res.status).toBe(500);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 });
 
@@ -593,7 +593,7 @@ describe("长校名的处置（PUT 与 DELETE 对称）", () => {
 
     expect(res.status).toBe(400);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("校名过长");
     // 语义错标的判据：存储层的原始报错文本不得出现在客户端响应里。
@@ -607,7 +607,7 @@ describe("长校名的处置（PUT 与 DELETE 对称）", () => {
     const res = await adminHandlers(adminRequest(longPath, { method: "DELETE", token: TOKEN }), adminCtx(kv));
 
     expect(res.status).toBe(400);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(body.error).toBe("invalid_roster");
     expect(body.message).toContain("校名过长");
 
@@ -642,7 +642,7 @@ describe("长校名的处置（PUT 与 DELETE 对称）", () => {
       adminCtx(overKv),
     );
     expect(overRes.status).toBe(400);
-    expect((await overRes.json()).message).toContain("校名过长");
+    expect(((await overRes.json()) as any).message).toContain("校名过长");
     expect(overKv.entries.size).toBe(0);
   });
 });
@@ -657,7 +657,7 @@ describe("adminHandlers DELETE", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ deleted: true });
+    expect((await res.json()) as any).toEqual({ deleted: true });
     expect(kv.entries.get(rosterKey("福清一中"))).toBeUndefined();
     expect(kv.entries.get(rosterIndexKey)).toBe(JSON.stringify([]));
   });
@@ -670,7 +670,7 @@ describe("adminHandlers DELETE", () => {
     );
 
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "not_found" });
+    expect((await res.json()) as any).toEqual({ error: "not_found" });
     // 其余学校不受影响。
     expect(kv.entries.get(rosterIndexKey)).toBe(JSON.stringify(["福清一中"]));
   });
@@ -683,11 +683,11 @@ describe("adminHandlers GET 列表", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ schools: ["福清一中"] });
+    expect((await res.json()) as any).toEqual({ schools: ["福清一中"] });
 
     const empty = await adminHandlers(adminRequest("/api/admin/roster", { token: TOKEN }), adminCtx(new FakeRosterKV()));
     expect(empty.status).toBe(200);
-    expect(await empty.json()).toEqual({ schools: [] });
+    expect((await empty.json()) as any).toEqual({ schools: [] });
   });
 
   // index 被写坏时列表无法给出可信答案：映射 data_unavailable（500），
@@ -698,7 +698,7 @@ describe("adminHandlers GET 列表", () => {
 
     const res = await adminHandlers(adminRequest("/api/admin/roster", { token: TOKEN }), adminCtx(kv));
     expect(res.status).toBe(500);
-    expect(await res.json()).toEqual({ error: "data_unavailable" });
+    expect((await res.json()) as any).toEqual({ error: "data_unavailable" });
   });
 });
 
@@ -710,7 +710,7 @@ describe("adminHandlers 方法限定", () => {
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("GET");
     expect(res.headers.get("Content-Type")).toBe(jsonContentType);
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
   });
 
   it("单校路径的非 PUT/DELETE 返回 405 与 Allow: PUT, DELETE", async () => {
@@ -722,6 +722,6 @@ describe("adminHandlers 方法限定", () => {
 
     expect(res.status).toBe(405);
     expect(res.headers.get("Allow")).toBe("PUT, DELETE");
-    expect(await res.json()).toEqual({ error: "method_not_allowed" });
+    expect((await res.json()) as any).toEqual({ error: "method_not_allowed" });
   });
 });

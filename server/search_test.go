@@ -599,16 +599,15 @@ func TestInitialsSearch(t *testing.T) {
 
 // 缩写派生：汉字取拼音首字母，拉丁字母大写保留，其余忽略。
 func TestPinyinInitials(t *testing.T) {
-	cases := map[string]string{
-		"陈楚莹":        "CCY",
-		"蔡明":         "CM",
-		"Ada Lovelace": "AL",
-		"3班":          "",
-		"":             "",
-	}
-	for name, want := range cases {
+	check := func(name, want string) {
+		t.Helper()
 		if got := pinyinInitialsOf(name); got != want {
 			t.Errorf("pinyinInitialsOf(%q) = %q, want %q", name, got, want)
 		}
 	}
+	check("陈楚莹", "CCY")
+	check("蔡明", "CM")
+	check("Ada Lovelace", "AL")
+	check("3班", "")
+	check("", "")
 }
