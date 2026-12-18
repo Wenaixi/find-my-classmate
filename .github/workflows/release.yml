@@ -27,6 +27,7 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+          mkdir -p server/web && cp -r dist/. server/web/
 
       - name: 安装 Go 1.27.4
         uses: actions/setup-go@v7
@@ -62,6 +63,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          mkdir -p server/web && cp -r dist/. server/web/
 
       - name: 安装 Go 1.27.4
         uses: actions/setup-go@v7
@@ -191,6 +193,7 @@ jobs:
         run: |
           npm ci
           npm run build
+          mkdir -p server/web && cp -r dist/. server/web/
 
       - name: 安装 Worker 依赖
         working-directory: cf
