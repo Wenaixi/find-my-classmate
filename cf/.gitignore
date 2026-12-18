@@ -1,0 +1,78 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+*.tsbuildinfo
+
+# 日志与运行数据
+*.log
+data/log/
+
+# 环境与密钥
+.env
+.env.*
+.dev.vars
+!.env.example
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.code-workspace
+*.bak.*
+
+# 项目内部记忆与工具文档（不进仓库）
+CLAUDE.md
+DESIGN.md
+.superpowers/
+docs/superpowers/
+
+# OMC 运行时状态（跨项目工具产生的操作性工件，不进仓库）
+.omc/
+
+# 设计源文件（public/ 下的产物才是引用处）
+design/
+
+# 工具临时目录
+.dsh-vision-toolkit/
+artifacts/
+.worktrees/
+
+# 测试覆盖率
+coverage/
+*.lcov
+
+# 配置发射物（tsc -b noEmit 后不应再产生，兜底忽略）
+*.config.js
+*.config.d.ts
+vite.config.d.ts
+vitest.config.d.ts
+
+# 本地脚本
+.perf-gzip.ps1
+
+# 真实名单不进仓库、不进发布包（校内部署时自行放置）
+data/*.json
+
+# 壁纸孤儿目录（功能未合入）
+data/wallpaper/
+
+# release-body 是 CI 中间产物（Release 流水线按 tag 从 CHANGELOG 抽出正文）
+release-body.md
+data/_legacy/
+
+# wrangler dev 的本地状态（miniflare 的 KV/缓存，重启可重建）
+.wrangler/
+
+# 本地运维脚本（清理端口等）：不入库
+*.ps1
+
+# 临时/调试遗物
+tmp_*
+*.tmp
+*.bak.*
+.el

@@ -1,0 +1,65 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    // types: [] 声明「本项目不纳入任何 @types 包」，是显式的意图声明。
+    //
+    // 为什么必须显式写：Node 类型会以 program 级泄漏的方式进来。只要本项目里
+    // 有**任意一个**文件写了 `/// <reference types="node" />`（或 import 了
+    // 需要 node 类型的模块），@types/node 的 process / Buffer 等全局就对整个
+    // 编译单元可见——不是只对那个文件可见。实测：types: [] 之下，
+    //   - 单文件带 reference → 该文件的 process 编译通过；
+    //   - 同一项目里换成一个不带 reference 的裸文件、但存在一个带 reference 的
+    //     兄弟文件 → 裸文件的 process 同样编译通过。
+    // 所以隔离 Node 类型不能靠「某个文件加 reference 自己取用」，只能靠编译
+    // 项目边界：需要 Node 类型的文件放到独立项目里（见 tsconfig.node.json，
+    // 它显式声明 types: ["node"]）。
+    //
+    // 注意 types: [] 本身**不抑制**文件级 reference：它不是一道「禁 Node」的闸
+    // 门，只是「不主动纳入」。实测同一文件、同样 types: []，加 reference 得
+    // exit 0、删 reference 得 TS2591。真正的闸门是排除带 reference 的文件。
+    //
+    // 也不存在「省略 types 就会自动纳入全部 @types」这回事：实测在
+    // moduleResolution: Bundler 下自造一个 @types/fakeglobal 并省略 types 字段，
+    // 引用它的全局仍报 TS2304，--listFiles 里没有任何 @types 包被载入。写 []
+    // 是为了把「本项目不纳入任何 @types」写成可读的意图，不依赖某个默认行为的
+    // 版本稳定性。
+    "types": []
+  },
+  // src/worker/index.ts 与 index.test.ts 归 tsconfig.worker.json，不在此项目内。
+  // 理由不是分工好看，而是两套全局类型无法共存：本项目用 DOM lib，它把 Request
+  // / Response / Headers 声明成 DOM 形态；worker 侧用 @cloudflare/workers-types，
+  // 它声明的是 Workers 形态（Request 的 cf 属性、Response 的 body 流类型都不同）。
+  // 同一编译项目里两份声明会合并成互相不兼容的重载，装配层传一个 DOM Request
+  // 给 env.ASSETS.fetch 就会编译失败。拆项目后每个文件只见到自己那套全局。
+  //
+  // wrangler-config.test.ts 也不在此项目内：它需要 node:fs，而 Node 类型是
+  // program 级泄漏——该文件一旦在本项目里，它引用的 @types/node 会把 process /
+  // Buffer 等全局扩散到整个前端编译单元，而不是只作用于它自己。实测：把该文件
+  // 留在本项目时，一个完全不带 reference 的裸探针用 process.cwd() 也能编译
+  // 通过；把它移出后同一个探针报 TS2591。因此它由 tsconfig.node.json 编译，
+  // Node 类型在那一个项目里用。
+  //
+  // 排除必须显式列出：include 是 "src" 覆盖全树，光靠别的项目 include
+  // 不会把文件从本项目里移走，结果是同一文件被两个项目各编译一次。
+  "include": ["src"],
+  "exclude": [
+    "src/worker/index.ts",
+    "src/worker/index.test.ts",
+    "src/worker/env.d.ts",
+    "src/worker/wrangler-config.test.ts"
+  ]
+}
