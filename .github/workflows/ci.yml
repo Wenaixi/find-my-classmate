@@ -6,7 +6,7 @@ on:
   pull_request:
 
 # 最小权限：CI 只读仓库（构建、测试、构建缓存都不需要写权限）。
-# 需要写权限的动作（Release / 镜像推送）在各自工作流里按 job 单独授予。
+# 需要写权限的动作（Release / 镜像推送 / Worker 部署）在各自工作流里按 job 单独授予。
 permissions:
   contents: read
 
@@ -44,7 +44,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: frontend-build
-          path: server/web
+          # vite outDir 是 dist：Go 后端（Dockerfile 拷贝进 server/web）与
+          # Worker（wrangler assets 指向 ../dist）消费同一份产物。
+          path: dist
           if-no-files-found: error
 
   backend:
@@ -89,19 +91,61 @@ jobs:
         working-directory: server
         run: go vet ./...
 
+  cf:
+    name: CF Worker · 类型检查 / 单元与集成测试 / 部署预演
+    runs-on: ubuntu-latest
+    needs: frontend
+    defaults:
+      run:
+        working-directory: cf
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 安装 Node.js 26
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: cf/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      # worker 集成测试（读 dist 里的哈希资源路径）与 wrangler 部署预演
+      # （wrangler.jsonc 的 assets 目录指向 ../dist）都依赖前端产物。
+      - name: 下载前端构建产物
+        uses: actions/download-artifact@v8
+        with:
+          name: frontend-build
+          path: dist
+
+      - name: 类型检查（Worker 项目）
+        run: npm run typecheck
+
+      - name: 单元与 workerd 集成测试
+        run: npm test
+
+      - name: 部署预演（不上传）
+        run: npm run deploy:dry-run
+        env:
+          WRANGLER_SEND_METRICS: "false"
+
   docker:
-    name: Docker · 镜像构建验证
+    name: Docker · 多架构镜像构建验证
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
+      # 不需要 QEMU：Dockerfile 的构建阶段固定在构建机架构，Go 按 TARGETARCH
+      # 交叉编译，最终阶段不执行 RUN。见 Dockerfile 顶部注释。
       - name: 设置 Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: 构建镜像（多阶段，前端现场构建后嵌入）
+      - name: 构建镜像（linux/amd64 + linux/arm64，多阶段，前端现场构建后嵌入）
         uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: false
           tags: findmyclassmate:ci
           cache-from: type=gha
@@ -120,6 +164,7 @@ jobs:
           # 真实名单形态由 TestRealRosterIsLoadable 单独把关：它读取
           # ../data（可用 FMC_TEST_ROSTER_DIR 覆盖），无名单时跳过——
           # 因此 CI 恒跳过，只有校内部署放置名单后该门禁才真正执行。
+          # cf/ 子项目自带 data/ 运行目录（名单经 KV 上传），只检查根目录。
           if ls data/*.json >/dev/null 2>&1; then
             echo "错误：data/ 目录包含名单数据文件，真实名单不得随仓库分发（隐私红线）。" >&2
             exit 1

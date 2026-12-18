@@ -53,6 +53,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "find-my-classmate-cf",
+  "account_id": "bd561c27fd792b89e6fb0929f1c67cbe",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-17",
   "kv_namespaces": [
@@ -69,6 +70,9 @@
         "period": 60
       }
     }
+  ],
+  "routes": [
+    { "pattern": "find-cf.wenxi.dev", "custom_domain": true }
   ],
   "assets": {
     "directory": "../dist",
