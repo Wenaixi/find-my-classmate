@@ -563,3 +563,52 @@ func TestGradeValueDomainFollowsKnownGrades(t *testing.T) {
 		t.Errorf("Search(高四).Total = %d，期望 1", got)
 	}
 }
+
+// 姓名缩写搜索：拼音首字母（如 ccy -> 陈楚莹）与中文子串匹配同权参与。
+func TestInitialsSearch(t *testing.T) {
+	students := []Student{
+		newStudent("陈楚莹", GradeOne, "1班", parseClassName("1班")),
+		newStudent("蔡明", GradeOne, "2班", parseClassName("2班")),
+		newStudent("EXAMPLE STUDENT", GradeTwo, "3班", parseClassName("3班")),
+	}
+	tests := []struct {
+		name, query string
+		want        int
+	}{
+		{"缩写精确", "ccy", 1},
+		{"缩写大写", "CCY", 1},
+		{"缩写前缀", "cc", 1},
+		{"另一人缩写", "cm", 1},
+		{"拉丁名缩写", "es", 1},
+		{"缩写包含", "cy", 1},
+		{"无匹配", "xyz", 0},
+		{"中文原名仍可查", "陈楚莹", 1},
+		{"缩写与年段组合", "高一 ccy", 1},
+		{"缩写与年段冲突", "高二 ccy", 0},
+		{"含数字 token 不参与缩写", "c1", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := Search(students, tt.query, 50, 0)
+			if len(got.Items) != tt.want {
+				t.Fatalf("query %q: got %d want %d", tt.query, len(got.Items), tt.want)
+			}
+		})
+	}
+}
+
+// 缩写派生：汉字取拼音首字母，拉丁字母大写保留，其余忽略。
+func TestPinyinInitials(t *testing.T) {
+	cases := map[string]string{
+		"陈楚莹":        "CCY",
+		"蔡明":         "CM",
+		"Ada Lovelace": "AL",
+		"3班":          "",
+		"":             "",
+	}
+	for name, want := range cases {
+		if got := pinyinInitialsOf(name); got != want {
+			t.Errorf("pinyinInitialsOf(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

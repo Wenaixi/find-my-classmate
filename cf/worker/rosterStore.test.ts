@@ -13,7 +13,7 @@
 //   3. 写路径顺序：先校验后写。校验失败的 payload 必须一个字节都不落 KV，
 //      否则坏数据先污染存储，等下一次加载才暴露，且运维看不到这是上传出错。
 import { describe, expect, it } from "vitest";
-import { errNoRosterMessage } from "../shared/roster";
+import { errNoRosterMessage } from "../../src/shared/roster";
 import { RosterStore, rosterIndexKey, rosterKey, type RosterKV, type RosterKVGetOptions } from "./rosterStore";
 
 // FakeRosterKV 是 RosterKV 的内存实现：entries 模拟 KV 的键值空间，

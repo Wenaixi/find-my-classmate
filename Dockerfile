@@ -9,7 +9,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
-# 产物位于 /build/server/web
+# 产物位于 /build/dist（vite outDir）
 
 # ---- 阶段 2：构建后端 ----
 # Go 1.27 系列（当前稳定版，含 2026-11 的安全修复）。以 1.27 打头的镜像标签跟随补丁。
@@ -18,7 +18,7 @@ ARG VERSION=dev
 WORKDIR /build
 COPY server/ ./server/
 # 将前端产物拷入 Go 构建上下文（web.go 通过 //go:embed all:web 读取）
-COPY --from=frontend /build/server/web ./server/web
+COPY --from=frontend /build/dist ./server/web
 WORKDIR /build/server
 RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/findmyclassmate .
 

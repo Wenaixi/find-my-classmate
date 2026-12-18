@@ -1,8 +1,11 @@
 {
   "name": "find-my-classmate",
   "private": true,
-  "version": "1.0.0-beta.6",
+  "version": "1.0.0-beta.7",
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -11,19 +14,23 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "border-beam": "^1.4.1",
-    "liquid-gooey": "^0.2.2",
+    "border-beam": "1.4.1",
+    "liquid-gooey": "0.2.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "thinking-orbs": "^0.3.2"
+    "thinking-orbs": "0.3.2"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^6.3.0",
+    "@cloudflare/vitest-plugin": "^1.8.3",
+    "@cloudflare/workers-types": "^5.20261116.1",
+    "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.163.0"
   }
 }

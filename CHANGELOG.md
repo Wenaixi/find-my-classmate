@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- **姓名缩写搜索**：查询 token 若全为 ASCII 字母，会同时与姓名的拼音首字母（如 `ccy` 命中「陈楚莹」）匹配，并与中文子串匹配同权参与分档排序。首字母表由 `scripts/gen-pinyin-initials.mjs` 从 pinyin-data（MIT）生成，Go 与 Worker 两端共用同一份数据内容；多音字取第一读音，是已记录的局限。
+
+### Changed
+
+- **前端归一为单份**：以 CF 版前端架构（`src/shared` 单一事实源）为准迁到仓库根目录，Worker 代码归入 `cf/worker/`，Go 服务端保留在 `server/`。两个仓库合并为一个 monorepo，历史经 `git subtree` 完整保留。
+- `Dockerfile` 前端构建产物目录随 `vite` 的 `outDir` 变为 `dist`（构建阶段仍嵌入 `server/web`）。
+
 ## [v1.0.0-beta.6] - 2026-11-28
 
 ### Changed

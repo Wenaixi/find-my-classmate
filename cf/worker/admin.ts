@@ -22,7 +22,7 @@
 //
 // 集合与单项的方法集合不同，405 的 Allow 头因此也分两套。把两者按同一套
 // Allow 回答会让运维拿着 Allow: GET 去 PUT 单项路径，而那条路径明确支持 PUT。
-import { trimGoSpace } from "../shared/classparse";
+import { trimGoSpace } from "../../src/shared/classparse";
 import { ERR_CODES, writeError, writeJSON } from "./errors";
 import { InvalidRosterError, InvalidSchoolNameError, type RosterStore } from "./rosterStore";
 

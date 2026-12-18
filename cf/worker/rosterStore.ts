@@ -25,14 +25,14 @@
 //   放宽到「空数据也放过」。
 //
 // 依赖方向单向：本文件不重新实现校验，也不持有第二份键名或错误文案。
-import { trimGoSpace } from "../shared/classparse";
+import { trimGoSpace } from "../../src/shared/classparse";
 import {
   errNoRosterMessage,
   newRosterLoadState,
   parseRosterDocument,
   parseSingleDocument,
-} from "../shared/roster";
-import type { RosterStudent } from "../shared/student";
+} from "../../src/shared/roster";
+import type { RosterStudent } from "../../src/shared/student";
 
 // KV 读取选项。cacheTtl 是 Workers KV 的 read cache：同一个 colo 上的重复读
 // 命中边缘缓存，不重复计费也不重复跨区回源。60 秒与迁移设计一致——名单是低频

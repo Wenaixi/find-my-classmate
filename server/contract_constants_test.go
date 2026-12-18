@@ -13,7 +13,7 @@ import (
 // defaultLimit / maxQueryRunes / maxLimit 一致。双端常量无法跨语言共享，
 // 本测试与 docs/query-contract.json 同一机制：任一侧漂移立即失败。
 func TestContractConstantsMatchFrontend(t *testing.T) {
-	configTS, err := os.ReadFile("../src/config.ts")
+	configTS, err := os.ReadFile("../src/shared/contract.ts")
 	if err != nil {
 		t.Fatalf("读取前端常量文件失败: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestContractConstantsMatchFrontend(t *testing.T) {
 //     对拍跟丢了声明形态必须显式失败，那正是它该报告的漂移。
 func parseFrontendPattern(t *testing.T, name string) string {
 	t.Helper()
-	raw, err := os.ReadFile("../src/lib/query.ts")
+	raw, err := os.ReadFile("../src/shared/classparse.ts")
 	if err != nil {
 		t.Fatalf("读取前端解析文件失败: %v", err)
 	}
@@ -86,10 +86,12 @@ func parseFrontendPattern(t *testing.T, name string) string {
 		defer delete(seen, constName)
 
 		// 匹配到行尾分号为止：右端可能是 "字面量 + 常量名" 的拼接链。
-		pattern := regexp.MustCompile(`(?m)^\s*const\s+` + regexp.QuoteMeta(constName) + `\s*=\s*(.+?)\s*;\s*$`)
+		// export 前缀可选：shared/classparse.ts 里的常量多为 export 导出形态，
+		// 而派生常量（如 chineseOnesClass）不带 export，两种都必须能解析。
+		pattern := regexp.MustCompile(`(?m)^\s*(?:export\s+)?const\s+` + regexp.QuoteMeta(constName) + `\s*=\s*(.+?)\s*;\s*$`)
 		match := pattern.FindStringSubmatch(src)
 		if match == nil {
-			t.Fatalf("前端声明 %s 未在 src/lib/query.ts 中找到（对拍读取的是该常量声明行的右端表达式）", constName)
+			t.Fatalf("前端声明 %s 未在 src/shared/classparse.ts 中找到（对拍读取的是该常量声明行的右端表达式）", constName)
 		}
 
 		// 只切分引号外的顶层加号。字符串字面量里的加号是正则量词

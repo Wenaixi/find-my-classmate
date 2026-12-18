@@ -15,8 +15,8 @@
 // 用真实 store 才能让这条路径走完整实现，也不必对 RosterStore 的私有字段做类型断言。
 // 全部用例在 node 环境可跑，不需要 workerd 与真实 KV 绑定。
 import { describe, expect, it } from "vitest";
-import { PAGE_SIZE } from "../shared/contract";
-import { newStudentSchool, type RosterStudent } from "../shared/student";
+import { PAGE_SIZE } from "../../src/shared/contract";
+import { newStudentSchool, type RosterStudent } from "../../src/shared/student";
 import { healthHandler, notFoundHandler, schoolsHandler, searchHandler, toWireStudent } from "./handlers";
 import { RosterStore, rosterIndexKey, rosterKey, type RosterKV, type RosterKVGetOptions } from "./rosterStore";
 

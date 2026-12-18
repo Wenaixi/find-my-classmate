@@ -16,14 +16,17 @@
 // 本文件 import——此处不得出现第二份 normalizeName 实现。
 import type { Grade } from "./grades";
 import { gradeValues } from "./grades";
+import { pinyinInitialsOf } from "./pinyinInitials";
 import { normalizeName } from "./query";
 
 // 领域学生形状：nameKey 是姓名匹配键（大写去空白后的归一化形态），
+// initials 是姓名拼音首字母（大写，如 陈楚莹 -> CCY），
 // classNo 为 0 表示班级格式非法；gradeIdx 未知年段为 len(gradeValues)；
 // schoolIdx 为 -1 表示未知学校（无 school 的旧构造路径），排序时排最后。
 export interface RosterStudent {
   name: string;
   nameKey: string;
+  initials: string;
   school: string;
   grade: Grade;
   className: string;
@@ -47,6 +50,7 @@ export function newStudentSchool(
   return {
     name,
     nameKey: normalizeName(name),
+    initials: pinyinInitialsOf(name),
     school,
     grade,
     className,

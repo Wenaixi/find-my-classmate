@@ -53,7 +53,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "find-my-classmate-cf",
-  "main": "src/worker/index.ts",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-11-17",
   "kv_namespaces": [
     {
@@ -71,7 +71,7 @@
     }
   ],
   "assets": {
-    "directory": "./dist",
+    "directory": "../dist",
     "binding": "ASSETS",
     // 兜底页：资产目录内没有对应文件时由平台回 index.html。
     // 这条是前端单页形态的部署前提：当成单页应用部署后，任意未知**页面**路径

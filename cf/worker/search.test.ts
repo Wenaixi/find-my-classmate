@@ -8,12 +8,12 @@
 // 推导（见 expectedHits），而不是先跑一遍被测实现再把输出抄进断言——后者对任何
 // 行为都恒绿，等于没有断言。
 import { describe, expect, it } from "vitest";
-import contract from "../../docs/query-contract.json";
-import { MAX_LIMIT, PAGE_SIZE } from "../shared/contract";
-import type { Grade } from "../shared/grades";
-import { parseQuery } from "../shared/query";
-import { newStudentSchool, type RosterStudent } from "../shared/student";
-import { Search, SearchInSchool, nameScore, nameScoreSum, searchCore } from "./search";
+import contract from "../docs/query-contract.json";
+import { MAX_LIMIT, PAGE_SIZE } from "../../src/shared/contract";
+import type { Grade } from "../../src/shared/grades";
+import { parseQuery } from "../../src/shared/query";
+import { newStudentSchool, type RosterStudent } from "../../src/shared/student";
+import { Search, SearchInSchool, initialsScore, nameScore, nameScoreSum, noInitialsMatch, searchCore } from "./search";
 
 // roster 是 Go 端 newStudent 的对等物：无学校构造路径，SchoolIdx 固定 -1。
 // 显式区分它与带学校的构造，是因为排序第二键直接读 schoolIdx，而 -1 必须排最后。
@@ -61,10 +61,10 @@ describe("信姓名匹配分档", () => {
   });
 
   it("nameScoreSum 对多 token 累加", () => {
-    expect(nameScoreSum("示例同学", [])).toBe(0);
-    expect(nameScoreSum("示例同学", ["示例"])).toBe(1);
+    expect(nameScoreSum("示例同学", "SLTX", [])).toBe(0);
+    expect(nameScoreSum("示例同学", "SLTX", ["示例"])).toBe(1);
     // 前缀 1 加包含 2：多 token 时逐个累加，与 Go 端同语义。
-    expect(nameScoreSum("示例同学", ["示例", "同学"])).toBe(3);
+    expect(nameScoreSum("示例同学", "SLTX", ["示例", "同学"])).toBe(3);
   });
 });
 
@@ -494,4 +494,38 @@ describe("语料级匹配对拍", () => {
       expect(new Set(got.items.map((s) => s.name))).toEqual(new Set(want.map((s) => s.name)));
     });
   }
+});
+
+describe("姓名缩写搜索", () => {
+  const students = [
+    roster("陈楚莹", "高一", "1班", 1),
+    roster("蔡明", "高一", "2班", 2),
+    roster("EXAMPLE STUDENT", "高二", "3班", 3),
+  ];
+  const cases: Array<{ name: string; raw: string; want: number }> = [
+    { name: "缩写精确", raw: "ccy", want: 1 },
+    { name: "缩写大写", raw: "CCY", want: 1 },
+    { name: "缩写前缀", raw: "cc", want: 1 },
+    { name: "另一人缩写", raw: "cm", want: 1 },
+    { name: "拉丁名缩写", raw: "es", want: 1 },
+    { name: "缩写包含", raw: "cy", want: 1 },
+    { name: "无匹配", raw: "xyz", want: 0 },
+    { name: "中文原名仍可查", raw: "陈楚莹", want: 1 },
+    { name: "缩写与年段组合", raw: "高一 ccy", want: 1 },
+    { name: "缩写与年段冲突", raw: "高二 ccy", want: 0 },
+  ];
+  for (const c of cases) {
+    it(c.name, () => {
+      expect(Search(students, c.raw, 50, 0).total).toBe(c.want);
+    });
+  }
+
+  it("initialsScore 分档与不匹配哨兵", () => {
+    expect(initialsScore("CCY", "CCY")).toBe(0);
+    expect(initialsScore("CCY", "CC")).toBe(1);
+    expect(initialsScore("CCY", "CY")).toBe(2);
+    expect(initialsScore("CCY", "XY")).toBe(noInitialsMatch);
+    // 含数字的 token 不参与缩写匹配。
+    expect(initialsScore("CCY", "C1")).toBe(noInitialsMatch);
+  });
 });

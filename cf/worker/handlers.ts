@@ -19,10 +19,10 @@
 //    （不是 className）：server/search.go 的 json tag 与前端 src/lib/api.ts 的
 //    decodeItem 都按 item.class 取值，写成 className 会让前端把每一条响应当成
 //    invalid-response，服务端却一切正常——这是最典型的静默 wire 分叉。
-import { trimGoSpace } from "../shared/classparse";
-import { MAX_LIMIT, MAX_QUERY_LENGTH, PAGE_SIZE } from "../shared/contract";
-import type { Grade } from "../shared/grades";
-import type { RosterStudent } from "../shared/student";
+import { trimGoSpace } from "../../src/shared/classparse";
+import { MAX_LIMIT, MAX_QUERY_LENGTH, PAGE_SIZE } from "../../src/shared/contract";
+import type { Grade } from "../../src/shared/grades";
+import type { RosterStudent } from "../../src/shared/student";
 import { ERR_CODES, writeError, writeJSON } from "./errors";
 import type { RosterStore } from "./rosterStore";
 import { schoolList } from "./schools";

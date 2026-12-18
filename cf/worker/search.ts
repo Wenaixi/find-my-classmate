@@ -15,8 +15,8 @@
 // 4. 排序四键且必须稳定：匹配分 → 学校加载序 → 年段声明序 → 班级号；
 // 5. offset 上界钳制到匹配条数，hasMore 的判据是「本页取完后仍有剩余」。
 
-import { parseQuery } from "../shared/query";
-import { schoolSortKey, type RosterStudent } from "../shared/student";
+import { parseQuery } from "../../src/shared/query";
+import { schoolSortKey, type RosterStudent } from "../../src/shared/student";
 
 // 搜索响应形状，与 Go 端 SearchResponse 的 JSON 契约同形。
 export interface SearchResponse<T> {
@@ -36,12 +36,28 @@ export function nameScore(nameKey: string, token: string): 0 | 1 | 2 {
 }
 
 // nameScoreSum 汇总多个姓名 token 的匹配总分，供排序第一键使用（越低越优先）。
-export function nameScoreSum(nameKey: string, tokens: string[]): number {
+// 每个 token 取「中文子串分」与「缩写分」中更优的一档。
+export function nameScoreSum(nameKey: string, initials: string, tokens: string[]): number {
   let total = 0;
   for (const token of tokens) {
-    total += nameScore(nameKey, token);
+    total += Math.min(nameScore(nameKey, token), initialsScore(initials, token));
   }
   return total;
+}
+
+// noInitialsMatch 是 initialsScore 的「不匹配」档位，与 nameScore 的 0/1/2
+// 分档同一坐标系，取比最差命中档大 1 的值。
+export const noInitialsMatch = 3;
+
+// initialsScore 给缩写匹配分档，与 nameScore 同形：完全相等 0、前缀 1、
+// 包含 2、不匹配 noInitialsMatch。token 已由 normalizeName 统一大写；
+// 只含 ASCII 字母的 token 才参与缩写匹配，避免「高一」之类被误读。
+export function initialsScore(initials: string, token: string): 0 | 1 | 2 | 3 {
+  if (!/^[A-Za-z]+$/.test(token)) return noInitialsMatch;
+  if (initials === token) return 0;
+  if (initials.startsWith(token)) return 1;
+  if (initials.includes(token)) return 2;
+  return noInitialsMatch;
 }
 
 // searchCore 是匹配/排序/分页语义的唯一实现，school 为 "" 时表示不过滤学校。
@@ -78,7 +94,9 @@ export function searchCore(
       // 姓名匹配是纯字符串子串判定，不用正则：token 来自用户输入，可能含
       // 「(」「+」「*」等正则元字符，构造 RegExp 会把字面量解释成模式；
       // 也不用 \s 之类的等价近似替代 strings.Contains 语义，两端必须逐字一致。
-      if (!item.nameKey.includes(token)) {
+      // 姓名条件有两种命中形态：中文匹配键的子串，或拼音首字母（缩写）
+      // 匹配。缩写只在 token 全为 ASCII 字母时参与，见 initialsScore。
+      if (!item.nameKey.includes(token) && initialsScore(item.initials, token) === noInitialsMatch) {
         ok = false;
         break;
       }
@@ -98,7 +116,7 @@ export function searchCore(
   const decorated = matches.map((item, index) => ({
     item,
     index,
-    score: nameScoreSum(item.nameKey, nameTokens),
+    score: nameScoreSum(item.nameKey, item.initials, nameTokens),
   }));
 
   // 排序四键 + 索引装饰保证稳定。JS 的 Array.prototype.sort 在规范层面外
