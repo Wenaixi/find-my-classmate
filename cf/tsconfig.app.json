@@ -1,0 +1,24 @@
+{
+  // Worker 单元测试与纯逻辑测试（DOM 环境，不纳入 workers-types 全局）。
+  // index.ts / index.test.ts / env.d.ts 归 tsconfig.worker.json；
+  // wrangler-config.test.ts 需要 node:fs，归 tsconfig.node.json。
+  // 两套全局类型不能共存：本项目用 DOM lib，worker 项目用 @cloudflare/workers-types。
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["worker"],
+  "exclude": ["worker/index.ts", "worker/index.test.ts", "worker/env.d.ts", "worker/wrangler-config.test.ts"]
+}

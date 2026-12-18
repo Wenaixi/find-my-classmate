@@ -1,16 +1,16 @@
-// 年段值域与 lib/query.ts 的 gradeValues 保持一致：新增年段时两处同改。
-// 两个方向各由一处强制，缺一不可：
-//   正向（列表里的值必须属于 Grade）由 gradeValues 的
-//   `as const satisfies readonly Grade[]` 承担——写出联合之外的值即编译报错；
-//   反向（Grade 里的值必须已在列表中声明）由 query.ts 的 GradeDomainGap
-//   编译期检查承担，报错直接点名缺失的年段。
-// 两者都是 as const satisfies 形态的原因：as const 保留字面量类型（否则
-// typeof gradeValues[number] 会被拓宽回 Grade，反向检查恒成立、形同虚设），
-// satisfies 保住正向强制（只写 as const 会丢掉它，只写 satisfies 仍被拓宽）。
-// 该反向检查刻意不放在测试文件里：.dockerignore 排除 src/**/*.test.ts，
-// 放进测试则容器镜像构建的 tsc -b 不再检查它，会造出一条「本地绿、镜像不查」
-// 的隐形防线。
-export type Grade = "高一" | "高二" | "高三";
+// Grade 年段值域的声明与两向完整性检查（GradeDomainGap）都在
+// src/shared/grades.ts（单一 owner），ParsedQuery 的定义在 src/shared/query.ts
+// （查询解析单一 owner），本文件只做 re-export：新增或修改一律改 shared 下
+// 对应文件，此处不持有第二份声明。
+// import 与 export 分成两句是因为 Student 在本文件内要用到 Grade——
+// `export type { Grade } from "..."` 只转出、不建立本地绑定。
+import type { Grade } from "./shared/grades";
+
+export type { Grade };
+
+// 查询串解析结果：定义在 shared/query.ts，本文件只 re-export，防消费方
+// 从 types.ts 拿到与实现分裂的第二份形状。
+export type { ParsedQuery } from "./shared/query";
 
 export interface Student {
   name: string;
@@ -33,10 +33,3 @@ export interface SearchResponse {
 }
 
 export type SearchState = "idle" | "editing" | "loading" | "success" | "duplicate" | "empty" | "error";
-
-export interface ParsedQuery {
-  tokens: string[];
-  nameTokens: string[];
-  grade?: Grade;
-  classNumber?: number;
-}

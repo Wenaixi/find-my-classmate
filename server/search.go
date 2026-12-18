@@ -46,6 +46,10 @@ type Student struct {
 	ClassNo   int `json:"-"`
 	GradeIdx  int `json:"-"`
 	SchoolIdx int `json:"-"`
+
+	// Initials 是姓名的拼音首字母（大写，如 陈楚莹 -> CCY），供缩写查询使用。
+	// 与 NameKey 一样是派生字段，绝不序列化（隐私红线）。
+	Initials string `json:"-"`
 }
 
 // newStudent 构造 Student 并填充派生字段。
@@ -70,6 +74,7 @@ func newStudentSchool(school string, name string, grade Grade, className string,
 	return Student{
 		Name:      name,
 		NameKey:   normalizeName(name),
+		Initials:  pinyinInitialsOf(name),
 		School:    school,
 		Grade:     grade,
 		ClassName: className,
@@ -340,7 +345,9 @@ func searchCore(students []Student, raw string, school string, limit, offset int
 	for _, item := range students {
 		ok := true
 		for _, token := range query.NameTokens {
-			if !strings.Contains(item.NameKey, token) {
+			// 姓名条件有两种命中形态：中文匹配键的子串，或拼音首字母（缩写）
+			// 匹配。缩写只在 token 全为 ASCII 字母时参与，见 initialsScore。
+			if !strings.Contains(item.NameKey, token) && initialsScore(item.Initials, token) == noInitialsMatch {
 				ok = false
 				break
 			}
@@ -361,7 +368,7 @@ func searchCore(students []Student, raw string, school string, limit, offset int
 	}
 	// 排序热路径只做整数比较与子串计分，不再调用正则
 	slices.SortStableFunc(matches, func(a, b Student) int {
-		if c := cmp.Compare(nameScoreSum(a.NameKey, query.NameTokens), nameScoreSum(b.NameKey, query.NameTokens)); c != 0 {
+		if c := cmp.Compare(nameScoreSum(a.NameKey, a.Initials, query.NameTokens), nameScoreSum(b.NameKey, b.Initials, query.NameTokens)); c != 0 {
 			return c
 		}
 		// 学校层：同分时按学校加载序（校名首次出现序），未知学校(-1)排最后。
@@ -396,11 +403,50 @@ func nameScore(nameKey, token string) int {
 	return 2
 }
 
+// noInitialsMatch 是 initialsScore 的「不匹配」档位，与 nameScore 的 0/1/2
+// 分档同一坐标系，取比最差命中档大 1 的值。
+const noInitialsMatch = 3
+
+// isASCIILetterToken 判定 token 是否只含 ASCII 字母：缩写匹配的前提。
+// 含数字、标点或汉字的 token 不参与缩写匹配，避免「高一」之类被误读。
+func isASCIILetterToken(token string) bool {
+	if token == "" {
+		return false
+	}
+	for i := 0; i < len(token); i++ {
+		c := token[i]
+		if (c < 'A' || c > 'Z') && (c < 'a' || c > 'z') {
+			return false
+		}
+	}
+	return true
+}
+
+// initialsScore 给缩写匹配分档，与 nameScore 同形：完全相等 0、前缀 1、
+// 包含 2、不匹配 noInitialsMatch。token 已由 normalizeName 统一大写。
+func initialsScore(initials, token string) int {
+	if !isASCIILetterToken(token) {
+		return noInitialsMatch
+	}
+	if initials == token {
+		return 0
+	}
+	if strings.HasPrefix(initials, token) {
+		return 1
+	}
+	if strings.Contains(initials, token) {
+		return 2
+	}
+	return noInitialsMatch
+}
+
 // nameScoreSum 计算姓名匹配总分（越低越优先），供排序比较使用。
-func nameScoreSum(nameKey string, tokens []string) int {
+// 每个 token 取「中文子串分」与「缩写分」中更优的一档：ccy 对
+// 陈楚莹既非中文子串也非缩写前缀之外的其他形态时，按最好的那种算。
+func nameScoreSum(nameKey string, initials string, tokens []string) int {
 	total := 0
 	for _, token := range tokens {
-		total += nameScore(nameKey, token)
+		total += min(nameScore(nameKey, token), initialsScore(initials, token))
 	}
 	return total
 }

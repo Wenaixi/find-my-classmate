@@ -1,0 +1,13 @@
+{
+  // Node 专属项目：vitest 配置与需要 node:fs 的配置契约测试。
+  "include": ["vitest.config.ts", "worker/wrangler-config.test.ts"],
+  "compilerOptions": {
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "allowSyntheticDefaultImports": true,
+    "noEmit": true,
+    "types": ["node"],
+    "strict": true
+  }
+}
