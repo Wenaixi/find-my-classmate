@@ -72,7 +72,7 @@ func parseFrontendGradeValues(t *testing.T) map[Grade]struct{} {
 	if err != nil {
 		t.Fatalf("读取前端年段声明文件失败: %v", err)
 	}
-	pattern := regexp.MustCompile(`(?ms)^\s*const\s+gradeValues\s*(?::[^=]+)?=\s*\[(.*?)\]`)
+	pattern := regexp.MustCompile(`(?ms)^\s*(?:export\s+)?const\s+gradeValues\s*(?::[^=]+)?=\s*\[(.*?)\]`)
 	match := pattern.FindSubmatch(raw)
 	if match == nil {
 		t.Fatal("前端 gradeValues 声明未在 src/shared/grades.ts 中找到（对拍读取的是该声明的数组字面量）")
@@ -115,7 +115,7 @@ func parseFrontendGradeAliases(t *testing.T) map[string]Grade {
 	if err != nil {
 		t.Fatalf("读取前端年段声明文件失败: %v", err)
 	}
-	pattern := regexp.MustCompile(`(?ms)^\s*const\s+gradeAliases\s*(?::[^=]+)?=\s*\[(.*?)\n\]`)
+	pattern := regexp.MustCompile(`(?ms)^\s*(?:export\s+)?const\s+gradeAliases\s*(?::[^=]+)?=\s*\[(.*?)\n\]`)
 	match := pattern.FindSubmatch(raw)
 	if match == nil {
 		t.Fatal("前端 gradeAliases 声明未在 src/shared/grades.ts 中找到（对拍读取的是该声明的数组字面量）")

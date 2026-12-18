@@ -40,7 +40,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const CONFIG_PATH = "wrangler.jsonc";
-const VITE_CONFIG_PATH = "vite.config.ts";
+const VITE_CONFIG_PATH = "../vite.config.ts";
 
 // stripJSONC 把 JSONC 转成可 JSON.parse 的文本。
 //
@@ -110,7 +110,7 @@ describe("wrangler.jsonc 部署契约", () => {
 
   // 入口必须指向装配层：cloudflareTest 与 deploy 都从这里取 main。
   it("main 指向 worker 装配层", () => {
-    expect(config.main).toBe("src/worker/index.ts");
+    expect(config.main).toBe("worker/index.ts");
   });
 
   // 兼容日期必须存在且在 cloudflareTest 要求的下界之后
@@ -173,7 +173,7 @@ describe("wrangler.jsonc 部署契约", () => {
   // 或让 deploy 上传一份空资产。
   it("assets 声明了单页回退与产物目录", () => {
     expect(assets?.not_found_handling).toBe("single-page-application");
-    expect(assets?.directory).toBe("./dist");
+    expect(assets?.directory).toBe("../dist");
   });
 
   // 两个文件必须指向同一个目录。
