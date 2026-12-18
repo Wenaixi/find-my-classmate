@@ -51,7 +51,7 @@ func TestGradeDomainMatchesFrontend(t *testing.T) {
 	}
 }
 
-// parseFrontendGradeValues 从 src/lib/query.ts 抽出 gradeValues 的年段清单。
+// parseFrontendGradeValues 从 src/shared/grades.ts 抽出 gradeValues 的年段清单。
 //
 // 识别策略与 contract_constants_test.go 一致：锁定「值」而不是 TypeScript 的
 // 书写形式，容忍纯排版改动。gradeValues 用 as const satisfies 收窄类型，
@@ -68,14 +68,14 @@ func TestGradeDomainMatchesFrontend(t *testing.T) {
 // 数组可能跨行书写，因此右端仍匹配到第一个右方括号为止，只锚定左端。
 func parseFrontendGradeValues(t *testing.T) map[Grade]struct{} {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "src", "lib", "query.ts"))
+	raw, err := os.ReadFile(filepath.Join("..", "src", "shared", "grades.ts"))
 	if err != nil {
 		t.Fatalf("读取前端年段声明文件失败: %v", err)
 	}
 	pattern := regexp.MustCompile(`(?ms)^\s*const\s+gradeValues\s*(?::[^=]+)?=\s*\[(.*?)\]`)
 	match := pattern.FindSubmatch(raw)
 	if match == nil {
-		t.Fatal("前端 gradeValues 声明未在 src/lib/query.ts 中找到（对拍读取的是该声明的数组字面量）")
+		t.Fatal("前端 gradeValues 声明未在 src/shared/grades.ts 中找到（对拍读取的是该声明的数组字面量）")
 	}
 	grades := make(map[Grade]struct{})
 	// 逐个引号字面量切分。容忍空白、换行与尾随逗号：只取字面量本身。
@@ -111,14 +111,14 @@ func parseFrontendGradeValues(t *testing.T) map[Grade]struct{} {
 // 「正则抽不出真正的声明」这一机制的结构性上限，不是实现缺陷。
 func parseFrontendGradeAliases(t *testing.T) map[string]Grade {
 	t.Helper()
-	raw, err := os.ReadFile(filepath.Join("..", "src", "lib", "query.ts"))
+	raw, err := os.ReadFile(filepath.Join("..", "src", "shared", "grades.ts"))
 	if err != nil {
 		t.Fatalf("读取前端年段声明文件失败: %v", err)
 	}
 	pattern := regexp.MustCompile(`(?ms)^\s*const\s+gradeAliases\s*(?::[^=]+)?=\s*\[(.*?)\n\]`)
 	match := pattern.FindSubmatch(raw)
 	if match == nil {
-		t.Fatal("前端 gradeAliases 声明未在 src/lib/query.ts 中找到（对拍读取的是该声明的数组字面量）")
+		t.Fatal("前端 gradeAliases 声明未在 src/shared/grades.ts 中找到（对拍读取的是该声明的数组字面量）")
 	}
 	literals := regexp.MustCompile(`"([^"]*)"`).FindAllSubmatch(match[1], -1)
 	if len(literals)%2 != 0 {
