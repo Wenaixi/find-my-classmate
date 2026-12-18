@@ -10,8 +10,8 @@
 // 顺序 = 加载序（SchoolIdx 升序）。SchoolIdx 由加载器按目录文件名排序后的
 // 学校首次出现序分配，因此「按 SchoolIdx 排序」等于「按加载时看到的学校
 // 顺序排序」，下拉顺序在多次请求之间稳定，不随列表遍历顺序变化。
-import { gradeValues } from "../../src/shared/grades";
-import type { RosterStudent } from "../../src/shared/student";
+import { gradeValues } from "./grades";
+import type { RosterStudent } from "./student";
 
 // schoolList 从学生快照派生出「进入下拉的高中校名列表」。
 // 校名是下拉的键：同名只出现一次，空校名跳过（空串选项等价于「不按学校

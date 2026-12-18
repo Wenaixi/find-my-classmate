@@ -15,7 +15,7 @@
 // 为此本文件用 thrownMessage 取出实际文案再 toBe 比较，不用 toThrow(字符串)
 //（后者是子串匹配）。
 import { describe, expect, it } from "vitest";
-import { schoolList } from "../worker/schools";
+import { schoolList } from "./schools";
 import { trimGoSpace } from "./classparse";
 import { gradeValues, type Grade } from "./grades";
 import {

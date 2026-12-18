@@ -25,7 +25,7 @@ import type { Grade } from "../../src/shared/grades";
 import type { RosterStudent } from "../../src/shared/student";
 import { ERR_CODES, writeError, writeJSON } from "./errors";
 import type { RosterStore } from "./rosterStore";
-import { schoolList } from "./schools";
+import { schoolList } from "../../src/shared/schools";
 import { SearchInSchool } from "./search";
 
 // handler 的依赖注入形态：store 由装配层给出，不在本文件构造。

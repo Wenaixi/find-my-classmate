@@ -9,8 +9,8 @@
 // grade 保留原始串、gradeIdx 越界（等于 gradeValues.length），因此这里直接
 // 构造该形状，越界断言只集中在 unknownGrade 一处。
 import { describe, expect, it } from "vitest";
-import { gradeValues, type Grade } from "../../src/shared/grades";
-import { newStudentSchool, type RosterStudent } from "../../src/shared/student";
+import { gradeValues, type Grade } from "./grades";
+import { newStudentSchool, type RosterStudent } from "./student";
 import { schoolList } from "./schools";
 
 // 未识别年段在运行时的取值：加载器未匹配到声明年段时原样保留年级名。
@@ -23,6 +23,7 @@ function primaryStudent(school: string, name: string, schoolIdx: number): Roster
   return {
     name,
     nameKey: name,
+    initials: "",
     school,
     grade: unknownGrade,
     className: "一班",
