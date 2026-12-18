@@ -7,7 +7,7 @@
     "node": ">=26"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.worker.json --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.worker.json --pretty false",
     "test": "vitest run",
     "deploy": "wrangler deploy",
     "deploy:dry-run": "wrangler deploy --dry-run"

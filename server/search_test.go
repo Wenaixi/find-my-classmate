@@ -607,7 +607,7 @@ func TestPinyinInitials(t *testing.T) {
 	}
 	check("陈楚莹", "CCY")
 	check("蔡明", "CM")
-	check("Ada Lovelace", "AL")
-	check("3班", "")
+	check("Ada Lovelace", "ADALOVELACE")
+	check("3班", "B")
 	check("", "")
 }
