@@ -37,6 +37,7 @@
 // 配置校验并可能触发副作用，对一条断言太重。这里要的只是几个字段的字面值，
 // 剥注释的代价远小于引入一个不稳定 API。
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const CONFIG_PATH = "wrangler.jsonc";
@@ -179,17 +180,18 @@ describe("wrangler.jsonc 部署契约", () => {
   // 两个文件必须指向同一个目录。
   //
   // 这条断言存在的原因是「断言约等于没断言」：只写上面那条
-  // assets.directory === "./dist" 时，把 vite.config.ts 的 outDir 改回别的
+  // assets.directory === "../dist" 时，把 vite.config.ts 的 outDir 改回别的
   // 目录，测试全绿、deploy:dry-run 也不红（dry-run 只校验目录存在，不校验
   // 它是不是构建产物落点），而 wrangler 会继续上传一份陈旧资产。
   //
-  // 写法上的两个不同：vite 侧写 "dist"（相对仓库根、无 ./ 前缀），wrangler
-  // 侧写 "./dist"（wrangler 的路径字段惯例带前缀）。因此断言的是「同一个
-  // 目录」而不是「同一串字符」——把 wrangler 那侧的值去掉 ./ 前缀再比。
+  // 合并仓库后两者不再同处一目录：vite.config.ts 在仓库根（outDir 写 "dist"），
+  // wrangler.jsonc 在 cf/（directory 写 "../dist"）。因此断言的是「解析后同一个
+  // 目录」而不是「同一串字符」：各自以所在配置文件的目录为基准求绝对路径再比。
   it("vite 的 build.outDir 与 assets.directory 指向同一目录", () => {
     const directory = String(assets?.directory ?? "");
     expect(directory, "assets.directory 缺失或为空").not.toBe("");
-    const wranglerOutDir = directory.replace(/^\.\//, "");
-    expect(viteOutDir(), `${VITE_CONFIG_PATH} 的 outDir 与 wrangler 的 assets.directory 不一致`).toBe(wranglerOutDir);
+    const wranglerOutDir = resolve(dirname(CONFIG_PATH), directory);
+    const viteDir = resolve(dirname(VITE_CONFIG_PATH), viteOutDir());
+    expect(viteDir, `${VITE_CONFIG_PATH} 的 outDir 与 wrangler 的 assets.directory 不一致`).toBe(wranglerOutDir);
   });
 });
